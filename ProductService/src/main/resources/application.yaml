@@ -20,9 +20,37 @@ spring:
     import: configserver:http://${CONFIG_SERVER_URL:localhost}:9296
   security:
     oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: oauth-dev
+            client-secret: 24c808c6-6656-453e-ae74-9fdb5194b346
+            scope: offline_access,profile,email
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+        provider:
+          keycloak:
+            #            issuer-uri: http://keycloak:8080/realms/dev-realm
+            issuer-uri: http://localhost:8180/auth/realms/dev-realm
+
       resourceserver:
         jwt:
-          issuer-uri: https://dev-nnxp3ymqgxzv0l4s.us.auth0.com/
+          #          issuer-uri: http://keycloak:8080/realms/dev-realm
+          issuer-uri: http://localhost:8180/auth/realms/dev-realm
+#  security:
+#    oauth2:
+#      resourceserver:
+#        jwt:
+#          issuer-uri: https://dev-nnxp3ymqgxzv0l4s.us.auth0.com/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  endpoint:
+    prometheus:
+      enabled: true
 
 #eureka:
 #  instance:

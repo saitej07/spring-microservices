@@ -1,69 +1,98 @@
 version: '3.8'
-services:
-  serviceregistry:
-    image: saitej150/serviceregistry:0.0.1
-    container_name: serviceregistry
-    ports:
-      - '8761:8761'
-  configserver:
-    image: saitej150/configserver:0.0.1
-    container_name: configserver
-    ports:
-      - '9296:9296'
-    environment:
-      - EUREKA_SERVER_ADDRESS=http://serviceregistry:8761/eureka
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://configserver:9296/actuator/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    depends_on:
-      - serviceregistry
-  cloudgateway:
-    image: saitej150/cloudgateway:latest
-    container_name: cloudgateway
-    ports:
-      - '9090:9090'
-    environment:
-      - EUREKA_SERVER_ADDRESS=http://serviceregistry:8761/eureka
-      - CONFIG_SERVER_URL=configserver
-    depends_on:
-      configserver:
-        condition: service_healthy
-  productservice:
-    image: saitej150/productservice:0.0.1
-    container_name: productservice
-    ports:
-      - '8080:8080'
-    environment:
-      - EUREKA_SERVER_ADDRESS=http://serviceregistry:8761/eureka
-      - CONFIG_SERVER_URL=configserver
-      - DB_HOST=host.docker.internal
-    depends_on:
-      configserver:
-        condition: service_healthy
-  orderservice:
-    image: saitej150/orderservice:0.0.1
-    container_name: orderservice
-    ports:
-      - '8082:8082'
-    environment:
-      - EUREKA_SERVER_ADDRESS=http://serviceregistry:8761/eureka
-      - CONFIG_SERVER_URL=configserver
-      - DB_HOST=host.docker.internal
-    depends_on:
-      configserver:
-        condition: service_healthy
-  paymentservice:
-    image: saitej150/paymentservice:0.0.1
-    container_name: paymentservice
-    ports:
-      - '8081:8081'
-    environment:
-      - EUREKA_SERVER_ADDRESS=http://serviceregistry:8761/eureka
-      - CONFIG_SERVER_URL=configserver
-      - DB_HOST=host.docker.internal
-    depends_on:
-      configserver:
-        condition: service_healthy
 
+networks:
+  monitoring:
+    driver: bridge
+
+volumes:
+  prometheus_data: {}
+  grafana_data: {}
+
+services:
+  # serviceregistry:
+  #   image: saitej150/serviceregistry:0.0.1
+  #   container_name: serviceregistry
+  #   ports:
+  #     - '8761:8761'
+
+  # configserver:
+  #   image: saitej150/configserver:0.0.1
+  #   container_name: configserver
+  #   ports:
+  #     - '9296:9296'
+  #   environment:
+  #     - EUREKA_SERVER_ADDRESS=http://serviceregistry:8761/eureka
+  #   healthcheck:
+  #     test: ["CMD", "curl", "-f", "http://configserver:9296/actuator/health"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   depends_on:
+  #     - serviceregistry
+
+  # productservice:
+  #   image: saitej150/productservice:0.0.1
+  #   container_name: productservice
+  #   ports:
+  #     - '8080:8080'
+  #   environment:
+  #     - EUREKA_SERVER_ADDRESS=http://serviceregistry:8761/eureka
+  #     - CONFIG_SERVER_URL=configserver
+  #     - DB_HOST=host.docker.internal
+  #   depends_on:
+  #     configserver:
+  #       condition: service_healthy
+
+  # orderservice:
+  #   image: saitej150/orderservice:0.0.1
+  #   container_name: orderservice
+  #   ports:
+  #     - '8082:8082'
+  #   environment:
+  #     - EUREKA_SERVER_ADDRESS=http://serviceregistry:8761/eureka
+  #     - CONFIG_SERVER_URL=configserver
+  #     - DB_HOST=host.docker.internal
+  #   depends_on:
+  #     configserver:
+  #       condition: service_healthy
+
+  # paymentservice:
+  #   image: saitej150/paymentservice:0.0.1
+  #   container_name: paymentservice
+  #   ports:
+  #     - '8081:8081'
+  #   environment:
+  #     - EUREKA_SERVER_ADDRESS=http://serviceregistry:8761/eureka
+  #     - CONFIG_SERVER_URL=configserver
+  #     - DB_HOST=host.docker.internal
+  #   depends_on:
+  #     configserver:
+  #       condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v2.37.1
+    container_name: prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - monitoring
+
+  grafana:
+    image: grafana/grafana-oss:8.5.2
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=password
+    networks:
+      - monitoring
+    depends_on:
+      - prometheus

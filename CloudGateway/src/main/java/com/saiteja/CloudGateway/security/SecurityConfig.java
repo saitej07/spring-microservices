@@ -26,57 +26,68 @@ import java.util.stream.Collectors;
 @EnableWebFluxSecurity
 public class SecurityConfig {
 
-    @Value("${auth0.audience}")
-    private String audience;
-
-    private final ReactiveClientRegistrationRepository repository;
-
-    public SecurityConfig(ReactiveClientRegistrationRepository repository) {
-        this.repository = repository;
-    }
+//    @Value("${auth0.audience}")
+//    private String audience;
+//
+//    private final ReactiveClientRegistrationRepository repository;
+//
+//    public SecurityConfig(ReactiveClientRegistrationRepository repository) {
+//        this.repository = repository;
+//    }
+//
+//    @Bean
+//    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+//        http
+//                .authorizeExchange(authorizeExchangeSpec ->
+//                        authorizeExchangeSpec.anyExchange().authenticated())
+//                .oauth2Login(oAuth2LoginSpec ->
+//                        oAuth2LoginSpec.authorizationRequestResolver(authorizationRequestResolver(repository)))
+//                .oauth2ResourceServer(oAuth2 -> oAuth2.jwt(
+//                        jwt -> jwt.jwtAuthenticationConverter(converter())
+//                ));
+//        return http.build();
+//    }
+//
+//    private ServerOAuth2AuthorizationRequestResolver authorizationRequestResolver(ReactiveClientRegistrationRepository repository) {
+//        DefaultServerOAuth2AuthorizationRequestResolver resolver =
+//                new DefaultServerOAuth2AuthorizationRequestResolver(repository);
+//
+//        resolver.setAuthorizationRequestCustomizer(authBuilderCustomizer());
+//        return resolver;
+//    }
+//
+//    private Consumer<OAuth2AuthorizationRequest.Builder> authBuilderCustomizer() {
+//        return customizer -> customizer
+//                .additionalParameters(
+//                        params ->
+//                                params.put("audience", audience));
+//    }
+//
+//    @Bean
+//    public ReactiveJwtAuthenticationConverterAdapter converter() {
+//        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+//        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+//            JwtGrantedAuthoritiesConverter defaultConverter =new JwtGrantedAuthoritiesConverter();
+//            Collection<GrantedAuthority> authorities = defaultConverter.convert(jwt);
+//            Collection<GrantedAuthority> customAuthorities =
+//                    jwt.getClaimAsStringList("https://saitejabuffer.com/roles")
+//                            .stream()
+//                            .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+//                            .collect(Collectors.toList());
+//            authorities.addAll(customAuthorities);
+//            return authorities;
+//        });
+//        return new ReactiveJwtAuthenticationConverterAdapter(converter);
+//    }
 
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
-        http
-                .authorizeExchange(authorizeExchangeSpec ->
-                        authorizeExchangeSpec.anyExchange().authenticated())
-                .oauth2Login(oAuth2LoginSpec ->
-                        oAuth2LoginSpec.authorizationRequestResolver(authorizationRequestResolver(repository)))
-                .oauth2ResourceServer(oAuth2 -> oAuth2.jwt(
-                        jwt -> jwt.jwtAuthenticationConverter(converter())
-                ));
+        http.csrf(ServerHttpSecurity.CsrfSpec::disable)
+                .authorizeExchange(exchanges -> exchanges
+                        .pathMatchers("/actuator/**").permitAll()  // actuator open
+                        .anyExchange().authenticated()            // everything else needs JWT
+                )
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt());
         return http.build();
-    }
-
-    private ServerOAuth2AuthorizationRequestResolver authorizationRequestResolver(ReactiveClientRegistrationRepository repository) {
-        DefaultServerOAuth2AuthorizationRequestResolver resolver =
-                new DefaultServerOAuth2AuthorizationRequestResolver(repository);
-
-        resolver.setAuthorizationRequestCustomizer(authBuilderCustomizer());
-        return resolver;
-    }
-
-    private Consumer<OAuth2AuthorizationRequest.Builder> authBuilderCustomizer() {
-        return customizer -> customizer
-                .additionalParameters(
-                        params ->
-                                params.put("audience", audience));
-    }
-
-    @Bean
-    public ReactiveJwtAuthenticationConverterAdapter converter() {
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-            JwtGrantedAuthoritiesConverter defaultConverter =new JwtGrantedAuthoritiesConverter();
-            Collection<GrantedAuthority> authorities = defaultConverter.convert(jwt);
-            Collection<GrantedAuthority> customAuthorities =
-                    jwt.getClaimAsStringList("https://saitejabuffer.com/roles")
-                            .stream()
-                            .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-                            .collect(Collectors.toList());
-            authorities.addAll(customAuthorities);
-            return authorities;
-        });
-        return new ReactiveJwtAuthenticationConverterAdapter(converter);
     }
 }

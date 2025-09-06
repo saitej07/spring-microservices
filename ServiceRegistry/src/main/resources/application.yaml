@@ -1,6 +1,15 @@
 server:
   port: 8761
 
+spring:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  endpoint:
+    prometheus:
+      enabled: true
+
 eureka:
   instance:
     hostname: "${HOSTNAME:localhost}.eureka"

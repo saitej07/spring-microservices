@@ -2,6 +2,11 @@ server:
   port: 9090
 
 spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/auth/realms/dev-realm
   application:
     name: API-GATEWAY
   config:
@@ -42,26 +47,41 @@ spring:
                 name: PRODUCT-SERVICE
                 fallbackUri: forward:/productServiceFallback
 
-  security:
-    oauth2:
-      client:
-        registration:
-          auth0:
-            clientId: MC0T6TG2nQM1Dhe9N4TCmPVrnvcskFn8
-            clientSecret: Ln9yqpeUph7FqAj3nEbcSUjKQ3dKMSu85mKOmO2YVugF7-IMlq1zOEo1M6i4VggH
-            scope: openid, email, profile, offline_access
-            authorizationGrantType: authorization_code
-            redirectUri: "{baseUrl}/login/oauth2/code/auth0"
-        provider:
-          auth0:
-            issuerUri: https://dev-nnxp3ymqgxzv0l4s.us.auth0.com/
-            jwkSetUri: https://dev-nnxp3ymqgxzv0l4s.us.auth0.com/.well-known/jwks.json
-      resourceserver:
-        jwt:
-          issuer-uri: https://dev-nnxp3ymqgxzv0l4s.us.auth0.com/
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  endpoint:
+    prometheus:
+      enabled: true
 
-auth0:
-  audience: https://dev-nnxp3ymqgxzv0l4s.us.auth0.com/api/v2/
+logging:
+  level:
+    org.springframework.security.oauth2: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web.reactive: DEBUG
+
+#  security:
+#    oauth2:
+#      client:
+#        registration:
+#          auth0:
+#            clientId: MC0T6TG2nQM1Dhe9N4TCmPVrnvcskFn8
+#            clientSecret: Ln9yqpeUph7FqAj3nEbcSUjKQ3dKMSu85mKOmO2YVugF7-IMlq1zOEo1M6i4VggH
+#            scope: openid, email, profile, offline_access
+#            authorizationGrantType: authorization_code
+#            redirectUri: "{baseUrl}/login/oauth2/code/auth0"
+#        provider:
+#          auth0:
+#            issuerUri: https://dev-nnxp3ymqgxzv0l4s.us.auth0.com/
+#            jwkSetUri: https://dev-nnxp3ymqgxzv0l4s.us.auth0.com/.well-known/jwks.json
+#      resourceserver:
+#        jwt:
+#          issuer-uri: https://dev-nnxp3ymqgxzv0l4s.us.auth0.com/
+#
+#auth0:
+#  audience: https://dev-nnxp3ymqgxzv0l4s.us.auth0.com/api/v2/
 
 
 resilience4j:
